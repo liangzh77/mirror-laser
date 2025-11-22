@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="双人决斗 - 基于HTML5 Canvas的双人对战射击游戏">
+    <title>双人决斗 - 火柴人对战游戏</title>
+    <link rel="stylesheet" href="styles.css?v=4">
+</head>
+<body>
+    <!-- 顶部UI区域 -->
+    <div id="top-ui">
+        <div class="scores">
+            <div class="score-item">
+                <span class="player-label">玩家1</span>
+                <span class="death-count" id="player1-deaths">0</span>
+                <span class="label-text">胜</span>
+            </div>
+            <div class="score-item">
+                <span class="player-label">玩家2</span>
+                <span class="death-count" id="player2-deaths">0</span>
+                <span class="label-text">胜</span>
+            </div>
+        </div>
+        <div class="map-controls">
+            <button id="refresh-map-btn" class="control-btn" title="刷新地图">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                    <path d="M14.66 15.66A8 8 0 1 1 17 10h-2a6 6 0 1 0-1.76 4.24l1.42 1.42zM12 10h8l-4 4-4-4z"/>
+                </svg>
+                刷新地图
+            </button>
+            <button id="save-map-btn" class="control-btn" title="保存当前地图">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                    <path d="M15 9a1 1 0 0 0-1-1H2a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9zm-2 8H3v-6h10v6zm4-12H1V1h16v4z"/>
+                </svg>
+                保存地图
+            </button>
+            <button id="map-list-btn" class="control-btn" title="查看地图列表">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                    <path d="M0 2h8v8H0V2zm0 10h8v8H0v-8zM10 2h8v8h-8V2zm0 10h8v8h-8v-8z"/>
+                </svg>
+                地图列表
+            </button>
+        </div>
+    </div>
+
+    <!-- 游戏画布 -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- 底部操作说明 -->
+    <div id="bottom-ui">
+        <div class="controls-section">
+            <h3>玩家1 - 键盘控制</h3>
+            <div class="control-list">
+                <span class="key">W/A/S/D</span> 移动
+                <span class="divider">|</span>
+                <span class="key">G/H</span> 旋转枪口
+                <span class="divider">|</span>
+                <span class="key">空格</span> 发射
+            </div>
+        </div>
+        <div class="controls-section">
+            <h3>玩家2 - 鼠标控制</h3>
+            <div class="control-list">
+                <span class="key">滚轮</span> 切换模式
+                <span class="divider">|</span>
+                <span class="key">拖动</span> 移动/控枪
+                <span class="divider">|</span>
+                <span class="key">左键</span> 发射
+            </div>
+        </div>
+        <div class="controls-section">
+            <div class="control-list">
+                <span class="key">ESC</span> 打开设置
+            </div>
+        </div>
+    </div>
+
+    <!-- 设置面板 -->
+    <div id="settings-panel" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>游戏设置</h2>
+                <button class="close-btn" id="close-settings">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="setting-item">
+                    <label for="bullet-speed">子弹速度</label>
+                    <input type="range" id="bullet-speed" min="100" max="3000" step="5" value="80">
+                    <span class="value-display" id="bullet-speed-value">80</span>
+                </div>
+                <div class="setting-item">
+                    <label for="player1-move-speed">玩家1移动速度</label>
+                    <input type="range" id="player1-move-speed" min="50" max="300" step="0.5" value="5">
+                    <span class="value-display" id="player1-move-speed-value">5</span>
+                </div>
+                <div class="setting-item">
+                    <label for="player1-rotate-speed">玩家1枪口旋转速度</label>
+                    <input type="range" id="player1-rotate-speed" min="0.2" max="5" step="0.1" value="3">
+                    <span class="value-display" id="player1-rotate-speed-value">3</span>
+                </div>
+                <div class="setting-item">
+                    <label for="player2-move-speed">玩家2移动速度</label>
+                    <input type="range" id="player2-move-speed" min="50" max="500" step="0.5" value="5">
+                    <span class="value-display" id="player2-move-speed-value">5</span>
+                </div>
+                <div class="setting-item">
+                    <label for="player2-rotate-speed">玩家2枪口旋转速度</label>
+                    <input type="range" id="player2-rotate-speed" min="1" max="10" step="0.5" value="3">
+                    <span class="value-display" id="player2-rotate-speed-value">3</span>
+                </div>
+                <div class="setting-item">
+                    <label for="wall-count">墙壁数量</label>
+                    <input type="range" id="wall-count" min="3" max="50" step="1" value="8">
+                    <span class="value-display" id="wall-count-value">8</span>
+                </div>
+                <div class="setting-item">
+                    <label for="player2-aim-mode">玩家2瞄准模式</label>
+                    <select id="player2-aim-mode">
+                        <option value="delta">增量旋转</option>
+                        <option value="mouse">鼠标方向</option>
+                    </select>
+                </div>
+                <div class="setting-item">
+                    <label for="show-collision-boxes">显示碰撞盒</label>
+                    <input type="checkbox" id="show-collision-boxes">
+                </div>
+                <div class="danger-zone">
+                    <button id="clear-data-btn" class="danger-btn">清空所有记录</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 地图列表面板 -->
+    <div id="map-list-panel" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>地图列表</h2>
+                <button class="close-btn" id="close-map-list">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="map-grid" class="map-grid">
+                    <!-- 地图卡片将通过JavaScript动态生成 -->
+                </div>
+                <div id="no-maps-message" class="no-maps-message hidden">
+                    暂无保存的地图
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript模块 -->
+    <script type="module" src="js/config.js"></script>
+    <script type="module" src="js/physics.js"></script>
+    <script type="module" src="js/storage.js"></script>
+    <script type="module" src="js/wall.js"></script>
+    <script type="module" src="js/bullet.js"></script>
+    <script type="module" src="js/player.js"></script>
+    <script type="module" src="js/renderer.js"></script>
+    <script type="module" src="js/input.js"></script>
+    <script type="module" src="js/ui.js"></script>
+    <script type="module" src="js/game.js"></script>
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>
